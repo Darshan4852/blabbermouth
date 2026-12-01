@@ -85,7 +85,8 @@ test('a watched command runs normally, and its traffic is reported', async () =>
 test('--fail-on-leak turns a leak into exit status 3, and only a leak', async () => {
   const leaky = await blab([...ISOLATED, '--quiet', '--no-save', '--fail-on-leak', '--watch', NEEDLE, '--', process.execPath, CLIENT, `${base}/x?q=${encodeURIComponent(NEEDLE)}`]);
   assert.equal(leaky.code, 3);
-  assert.equal(leaky.stderr, '');
+  // Node 22 prints a warning of its own when fetch() is sent through a proxy.
+  assert.equal(leaky.stderr.replace(/^\(node:\d+\) \[UNDICI-EHPA\].*\n\(Use .*\n/, ''), '');
   const clean = await blab([...ISOLATED, '--quiet', '--no-save', '--fail-on-leak', '--watch', NEEDLE, '--', process.execPath, CLIENT, `${base}/x?q=nothing`]);
   assert.equal(clean.code, 0);
 });
