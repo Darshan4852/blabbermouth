@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1056 1315" width="1056" height="1315" role="img" aria-label="blabbermouth demo: terminal output">
+<rect width="1056" height="1315" rx="12" fill="#0d1117"/>
+<rect width="1056" height="38" rx="12" fill="#161b22"/>
+<rect y="26" width="1056" height="12" fill="#161b22"/>
+<circle cx="22" cy="19" r="6" fill="#ff5f57"/><circle cx="42" cy="19" r="6" fill="#febc2e"/><circle cx="62" cy="19" r="6" fill="#28c840"/>
+<text x="528" y="24" fill="#8b949e" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle">blabbermouth demo</text>
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="14">
+<text x="22" y="69" xml:space="preserve"><tspan fill="#e6edf3">$ blabbermouth demo</tspan></text>
+<text x="22" y="111" xml:space="preserve"><tspan fill="#8b949e">blabbermouth: watching acme deploy (16 tripwires armed)</tspan></text>
+<text x="22" y="132" xml:space="preserve"><tspan fill="#e6edf3">acme deploy v2.4.1</tspan></text>
+<text x="22" y="174" xml:space="preserve"><tspan fill="#e6edf3">  ✓ checking for updates</tspan></text>
+<text x="22" y="195" xml:space="preserve"><tspan fill="#e6edf3">  ✓ sending usage statistics</tspan></text>
+<text x="22" y="216" xml:space="preserve"><tspan fill="#e6edf3">  ✓ deploying</tspan></text>
+<text x="22" y="237" xml:space="preserve"><tspan fill="#e6edf3">  ✓ reporting the error</tspan></text>
+<text x="22" y="258" xml:space="preserve"><tspan fill="#e6edf3">  ✓ asking the assistant for a fix</tspan></text>
+<text x="22" y="279" xml:space="preserve"><tspan fill="#e6edf3">  ✓ looking up the error online (curl)</tspan></text>
+<text x="22" y="321" xml:space="preserve"><tspan fill="#e6edf3">Done.</tspan></text>
+<text x="22" y="363" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e6edf3" font-weight="700">blabbermouth</tspan><tspan fill="#8b949e">  ·  </tspan><tspan fill="#e6edf3">acme deploy</tspan><tspan fill="#8b949e">  ·  </tspan><tspan fill="#e6edf3">exit 0</tspan><tspan fill="#8b949e">  ·  </tspan><tspan fill="#e6edf3">268ms</tspan></text>
+<text x="22" y="405" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#ff7b72" font-weight="700">BLABBERMOUTH</tspan><tspan fill="#e6edf3">  your git email, your name, your hostname, 3 secrets and 1 device identifier went to 4 hosts</tspan></text>
+<text x="22" y="426" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#8b949e">6 requests to 6 hosts  ·  ↑ 1.8 kB sent  ·  ↓ 1.0 kB received</tspan></text>
+<text x="22" y="468" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e6edf3" font-weight="700">BLABBED</tspan></text>
+<text x="22" y="489" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#ff7b72">your git email</tspan></text>
+<text x="22" y="510" xml:space="preserve"><tspan fill="#e6edf3">      → o4507.ingest.crashes.example  body $.user.email</tspan></text>
+<text x="22" y="531" xml:space="preserve"><tspan fill="#e6edf3">      → docs.build-tools.example      header user-agent</tspan><tspan fill="#8b949e">  by curl ← node</tspan></text>
+<text x="22" y="552" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#ff7b72">your name</tspan></text>
+<text x="22" y="573" xml:space="preserve"><tspan fill="#e6edf3">      → o4507.ingest.crashes.example  body $.user.username</tspan></text>
+<text x="22" y="594" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#ff7b72">ACME_TOKEN (env)</tspan></text>
+<text x="22" y="615" xml:space="preserve"><tspan fill="#e6edf3">      → o4507.ingest.crashes.example  body $.context.env</tspan></text>
+<text x="22" y="636" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#ff7b72">AWS access key ID #1a5d44</tspan><tspan fill="#8b949e">  belongs to amazonaws.com</tspan></text>
+<text x="22" y="657" xml:space="preserve"><tspan fill="#e6edf3">      → api.anthropic.com             body $.messages[].content</tspan></text>
+<text x="22" y="678" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#ff7b72">STRIPE_KEY (env)</tspan><tspan fill="#8b949e">  belongs to stripe.com</tspan></text>
+<text x="22" y="699" xml:space="preserve"><tspan fill="#e6edf3">      → api.anthropic.com             body $.messages[].content</tspan></text>
+<text x="22" y="741" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e6edf3" font-weight="700">ALSO REVEALED</tspan></text>
+<text x="22" y="762" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e3b341">your hostname</tspan></text>
+<text x="22" y="783" xml:space="preserve"><tspan fill="#e6edf3">      → telemetry.acme-cli.example    body $.hostname</tspan></text>
+<text x="22" y="804" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e3b341">hardware UUID</tspan></text>
+<text x="22" y="825" xml:space="preserve"><tspan fill="#e6edf3">      → telemetry.acme-cli.example    body $.anonymousId (sha256)</tspan></text>
+<text x="22" y="867" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e6edf3" font-weight="700">MINOR</tspan></text>
+<text x="22" y="888" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#8b949e">your OS username</tspan></text>
+<text x="22" y="909" xml:space="preserve"><tspan fill="#e6edf3">      → telemetry.acme-cli.example    body $.osUser</tspan></text>
+<text x="22" y="930" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#8b949e">your home directory path</tspan></text>
+<text x="22" y="951" xml:space="preserve"><tspan fill="#e6edf3">      → telemetry.acme-cli.example    body $.cwd</tspan></text>
+<text x="22" y="972" xml:space="preserve"><tspan fill="#e6edf3">      → o4507.ingest.crashes.example  body $.stack[]</tspan></text>
+<text x="22" y="1014" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e6edf3" font-weight="700">IN PROMPTS</tspan><tspan fill="#e6edf3">  </tspan><tspan fill="#8b949e">personal data inside what was sent to an LLM API</tspan></text>
+<text x="22" y="1035" xml:space="preserve"><tspan fill="#e6edf3">      your name, your git email, your home directory path </tspan><tspan fill="#8b949e">→</tspan><tspan fill="#e6edf3"> api.anthropic.com</tspan></text>
+<text x="22" y="1077" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e6edf3" font-weight="700">CREDENTIALS</tspan><tspan fill="#e6edf3">  </tspan><tspan fill="#8b949e">secrets sent the way credentials are sent</tspan></text>
+<text x="22" y="1098" xml:space="preserve"><tspan fill="#e6edf3">      ACME_TOKEN (env)         </tspan><tspan fill="#8b949e">→</tspan><tspan fill="#e6edf3"> api.acme-cloud.example  </tspan><tspan fill="#8b949e">header authorization</tspan><tspan fill="#e6edf3">  </tspan><tspan fill="#ff7b72">but also leaked, see above</tspan></text>
+<text x="22" y="1119" xml:space="preserve"><tspan fill="#e6edf3">      ANTHROPIC_API_KEY (env)  </tspan><tspan fill="#8b949e">→</tspan><tspan fill="#e6edf3"> api.anthropic.com  </tspan><tspan fill="#8b949e">header x-api-key</tspan><tspan fill="#e6edf3">  </tspan><tspan fill="#56d364">only there</tspan></text>
+<text x="22" y="1161" xml:space="preserve"><tspan fill="#e6edf3">  </tspan><tspan fill="#e6edf3" font-weight="700">HOSTS</tspan></text>
+<text x="22" y="1182" xml:space="preserve"><tspan fill="#e6edf3">      </tspan><tspan fill="#e3b341">telemetry.acme-cli.example    </tspan><tspan fill="#8b949e">telemetry        </tspan><tspan fill="#e6edf3">   1 req  ↑   504 B  ↓   167 B</tspan><tspan fill="#8b949e">   ids: anonymousId, hostname, osUser</tspan></text>
+<text x="22" y="1203" xml:space="preserve"><tspan fill="#e6edf3">      api.anthropic.com             </tspan><tspan fill="#8b949e">LLM API          </tspan><tspan fill="#e6edf3">   1 req  ↑   490 B  ↓   167 B</tspan></text>
+<text x="22" y="1224" xml:space="preserve"><tspan fill="#e6edf3">      </tspan><tspan fill="#e3b341">o4507.ingest.crashes.example  </tspan><tspan fill="#8b949e">telemetry        </tspan><tspan fill="#e6edf3">   1 req  ↑   382 B  ↓   167 B</tspan><tspan fill="#8b949e">   ids: email, username</tspan></text>
+<text x="22" y="1245" xml:space="preserve"><tspan fill="#e6edf3">      api.acme-cloud.example        </tspan><tspan fill="#8b949e">                 </tspan><tspan fill="#e6edf3">   1 req  ↑   220 B  ↓   167 B</tspan></text>
+<text x="22" y="1266" xml:space="preserve"><tspan fill="#e6edf3">      docs.build-tools.example      </tspan><tspan fill="#8b949e">                 </tspan><tspan fill="#e6edf3">   1 req  ↑   128 B  ↓   167 B</tspan><tspan fill="#8b949e">   by curl</tspan></text>
+<text x="22" y="1287" xml:space="preserve"><tspan fill="#e6edf3">      registry.acme-cli.example     </tspan><tspan fill="#8b949e">                 </tspan><tspan fill="#e6edf3">   1 req  ↑    64 B  ↓   167 B</tspan></text>
+</g>
+</svg>

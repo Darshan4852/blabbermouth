@@ -1,0 +1,39 @@
+{
+  "name": "blabbermouth",
+  "version": "0.1.0",
+  "description": "See everything a command sends to the internet, and catch it leaking your email, your keys or your device ID.",
+  "keywords": [
+    "privacy",
+    "telemetry",
+    "proxy",
+    "mitm",
+    "https",
+    "leak",
+    "secrets",
+    "ai-agents",
+    "claude-code",
+    "cli",
+    "security",
+    "network"
+  ],
+  "license": "MIT",
+  "bin": {
+    "blabbermouth": "bin/blabbermouth.js",
+    "blab": "bin/blabbermouth.js"
+  },
+  "main": "src/index.js",
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=60000 test/*.test.js",
+    "demo": "node bin/blabbermouth.js --no-save -- node examples/leaky-cli.js"
+  }
+}
