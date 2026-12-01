@@ -94,7 +94,7 @@ Text:
 > release; the bugs that turned up (one crash, one 19-second freeze on crafted
 > input, several leaks) and their fixes are in the changelog.
 >
-> https://github.com/YOUR-NAME/blabbermouth
+> https://github.com/Darshan4852/blabbermouth
 
 Post on a weekday morning US Eastern time, and stay for the first two hours
 to answer comments. Do not ask anyone to upvote.

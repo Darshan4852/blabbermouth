@@ -16,6 +16,12 @@
     "security",
     "network"
   ],
+  "homepage": "https://github.com/Darshan4852/blabbermouth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Darshan4852/blabbermouth.git"
+  },
+  "bugs": "https://github.com/Darshan4852/blabbermouth/issues",
   "author": "Darshan",
   "license": "MIT",
   "bin": {
