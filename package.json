@@ -16,6 +16,7 @@
     "security",
     "network"
   ],
+  "author": "Darshan",
   "license": "MIT",
   "bin": {
     "blabbermouth": "bin/blabbermouth.js",

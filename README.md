@@ -297,4 +297,4 @@ found.
 
 ## License
 
-MIT
+MIT, © 2026 Darshan
