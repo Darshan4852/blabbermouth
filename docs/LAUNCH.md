@@ -7,8 +7,8 @@ Notes for publishing blabbermouth. Not part of the npm package.
 Do these in order. The first two can change what the README is allowed to say.
 
 1. **Push to GitHub and watch CI.** The workflow in `.github/workflows/test.yml`
-   runs the tests on Ubuntu and macOS with Node 20, 22 and 24. Only macOS with
-   Node 24 has been run so far. If Linux or an older Node fails, fix that
+   runs the tests on Ubuntu and macOS with Node 20, 22 and 24. Ubuntu passes on
+   all three and macOS on Node 22 and 24. If another one fails, fix that
    first, then update "What has actually been tested" in the README.
 2. **Run it on the tools you use every day** and add them to that table,
    with what happened. A table with fifteen honest rows is the most
@@ -86,8 +86,8 @@ Text:
 >
 > Limits, stated plainly: it only sees programs that honour proxy environment
 > variables, it cannot decrypt Go programs on macOS or anything with pinned
-> certificates (you get destinations and sizes), and it has only been run on
-> macOS so far. It is not a sandbox.
+> certificates (you get destinations and sizes), and I have only used it
+> by hand on macOS (its tests also pass on Linux). It is not a sandbox.
 >
 > Zero dependencies, MIT. Built with Claude Code; I have read and run it, and
 > the test suite runs offline. The proxy was fuzzed and stress-tested before

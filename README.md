@@ -27,8 +27,9 @@ hostname and device IDs are also found hashed with md5, sha1 or sha256. It
 tells you which host received them, in which header or JSON field, and which
 subprocess sent them (`curl ← zsh ← claude`).
 
-Zero dependencies. Node 20 or newer. Written for macOS and Linux; so far it
-has only been run on macOS (see [what has been tested](#what-has-actually-been-tested)).
+Zero dependencies. Node 20 or newer. Written for macOS and Linux. Used by hand
+only on macOS so far; on Linux its test suite and demo pass (see
+[what has been tested](#what-has-actually-been-tested)).
 
 ## Install
 
@@ -203,10 +204,13 @@ hardening described below:
 | gh 2.89 (a Go program) | not decrypted: destination and size only |
 | Apple's system Python 3.9 `urllib` | refuses the certificate: fails once, then is tunnelled |
 
-Not yet tested: Linux, Windows, Node 20 and 22, interactive (full-screen)
-agent sessions, pip, uv, cargo, Deno, Bun, Codex, Gemini CLI, Cursor, package
-installs. The Linux process lookup has
-only been run against sample `ss` output. Reports of what works and what
+The test suite and the demo also pass on GitHub's runners: Ubuntu with Node 20,
+22 and 24, and macOS with Node 22 and 24. On Node 22 a watched Node program may print
+Node's own `EnvHttpProxyAgent is experimental` warning.
+
+Not yet tested: Windows, Node 20 on macOS, the programs above on Linux,
+interactive (full-screen) agent sessions, pip, uv, cargo, Deno, Bun, Codex,
+Gemini CLI, Cursor, package installs. Reports of what works and what
 does not are very welcome.
 
 ## How hard it has been pushed
