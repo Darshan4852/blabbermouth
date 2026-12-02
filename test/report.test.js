@@ -145,6 +145,18 @@ test('the terminal report shows every section and never a raw control sequence w
   assert.ok(renderTerminal(summary, { color: true }).includes('\x1b[1;31mBLABBERMOUTH'));
 });
 
+test('a program that refuses many hosts gets one warning, not one per host', () => {
+  const refused = (host, name) => record({ host, protocol: 'tunnel', inspected: false, rejected: true, client: name ? { name, chain: [name] } : undefined });
+  const hosts = ['a.example', 'b.example', 'c.example', 'd.example', 'e.example', 'f.example'];
+  const summary = summarize([...hosts.map((h) => refused(h, 'Code Helper')), refused('pinned.example', 'tool'), refused('x.example:8443'), refused('y.example')], { command: 'code' });
+  const text = renderTerminal(summary, { color: false, width: 120 });
+  assert.equal(text.split('Code Helper refused').length - 1, 1);
+  assert.ok(text.includes('Code Helper refused the interception certificate, so its connections to 6 hosts (a.example, b.example, c.example and 3 more) failed.'), text);
+  assert.ok(text.includes('watched from the outside for those hosts'));
+  assert.ok(text.includes('tool refused the interception certificate, so its connection to pinned.example failed.'));
+  assert.ok(text.includes('Use --passthrough x.example,y.example to leave those hosts alone.'), text);
+});
+
 test('live lines and number formatting', () => {
   assert.equal(renderLine(record({ method: 'POST', host: 'h.example', path: '/v1/x', reqBytes: 2048, resBytes: 512, client: { name: 'curl' }, findings: [finding()] })),
     'blabbermouth POST h.example/v1/x  200  ↑2.0 kB ↓512 B [curl]  ! your git email in header user-agent');

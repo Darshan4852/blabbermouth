@@ -27,13 +27,18 @@ function renderPage({ summary, records = [], live = false, server = false, versi
   <div class="wrap">
     <a class="name" href="#overview"><span id="logo"></span>blabbermouth</a>
     <nav id="nav" aria-label="Pages"></nav>
+    <button class="btn bell" id="bell" type="button" aria-expanded="false" aria-controls="notes-panel" hidden>Notes <span class="n" id="bell-n"></span></button>
     <button class="btn" id="theme" type="button">Theme</button>
   </div>
 </header>
+<aside class="panel" id="notes-panel" aria-labelledby="notes-title" hidden>
+  <div class="panel-head"><h2 id="notes-title">Notes</h2><button class="btn" id="notes-close" type="button">Close</button></div>
+  <p class="how">Things to know about this run. They do not change the report.</p>
+  <div id="notes-list"></div>
+</aside>
 <div id="hero"></div>
 <main class="wrap" id="content" tabindex="-1">
   <div id="back" hidden></div>
-  <div id="notices"></div>
   <section id="page-overview" hidden></section>
   <section id="page-data" hidden></section>
   <section id="page-servers" hidden>

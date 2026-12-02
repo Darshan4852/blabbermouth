@@ -356,11 +356,19 @@ function renderTerminal(summary, { color = false, width = 100 } = {}) {
   }
 
   // Be loud when we were the reason something failed.
+  // One warning per program, however many hosts it refused.
+  const refused = new Map();
   for (const r of summary.rejections || []) {
-    const who = r.client || 'A program';
+    if (!refused.has(r.client || '')) refused.set(r.client || '', []);
+    refused.get(r.client || '').push(r.host);
+  }
+  for (const [client, hosts] of refused) {
+    const who = client || 'A program';
+    const one = hosts.length === 1;
+    const names = hosts.length > 4 ? `${hosts.slice(0, 3).join(', ')} and ${hosts.length - 3} more` : hosts.join(', ');
     line();
-    line(`  ${c.yellowBold('!')} ${c.yellow(`${who} refused the interception certificate, so its connection to ${r.host} failed.`)}`);
-    line(`    ${c.dim(r.client ? `Run the command again: ${who} will now be watched from the outside for that host (destination and size only).` : `Use --passthrough ${r.host.replace(/:\d+$/, '')} to leave that host alone.`)}`);
+    line(`  ${c.yellowBold('!')} ${c.yellow(`${who} refused the interception certificate, so its ${one ? `connection to ${names}` : `connections to ${hosts.length} hosts (${names})`} failed.`)}`);
+    line(`    ${c.dim(client ? `Run the command again: ${who} will now be watched from the outside for ${one ? 'that host' : 'those hosts'} (destination and size only).` : `Use --passthrough ${hosts.map((h) => h.replace(/:\d+$/, '')).join(',')} to leave ${one ? 'that host' : 'those hosts'} alone.`)}`);
   }
 
   const leakSection = (title, list, paintLabel) => {

@@ -66,6 +66,19 @@ b { color: var(--ink); overflow-wrap: anywhere; }
 #nav a:focus-visible { outline-offset: -4px; }
 #nav .n { font-size: 13px; line-height: 1; padding: 4px 7px; border-radius: 99px; background: var(--m-calm); color: var(--ink); }
 #nav .n.hot { background: var(--m-red); }
+.bell { position: relative; display: flex; align-items: center; gap: 8px; }
+.bell .n { font-size: 13px; line-height: 1; padding: 4px 7px; border-radius: 99px; background: var(--m-blue); color: var(--ink); }
+.bell.new::after { content: ""; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); border: 2px solid var(--paper); }
+
+/* notes, in a panel on the right */
+.panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; width: min(430px, 100%); overflow-y: auto; background: var(--paper); border-left: 1px solid var(--line); box-shadow: -14px 0 36px rgb(10 20 40 / 0.14); padding: 20px 24px 32px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.panel h2 { font-size: 22px; }
+.panel .item { background: var(--panel); border-radius: 8px; padding: 14px 16px; margin-top: 14px; }
+.panel .item b { display: block; margin-bottom: 4px; }
+.panel .item p { font-size: 15px; }
+.panel .hosts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.panel .hosts li { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 14px; }
 
 /* the answer */
 .hero { background: var(--say); overflow: hidden; }
@@ -240,7 +253,8 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 @media (max-width: 1100px) {
   .top .wrap { flex-wrap: wrap; padding-top: 10px; }
   #nav { order: 3; flex: 1 0 100%; min-height: 46px; margin-inline: -11px; }
-  #theme { margin-left: auto; }
+  #theme, .bell { margin-left: auto; }
+  .bell:not([hidden]) + #theme { margin-left: 0; }
 }
 @media (max-width: 940px) {
   .wrap { width: min(100% - 40px, 1120px); }
@@ -256,6 +270,9 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 32px); }
   .top .name { font-size: 18px; }
+  .top .wrap { column-gap: 10px; }
+  .top .btn { padding: 9px 11px; }
+  .top .btn .wide { display: none; }
   .hero .sum, .lead { font-size: 18px; }
   #content { padding-top: 30px; }
   #content h1 { font-size: 33px; }

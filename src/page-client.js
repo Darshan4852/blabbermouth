@@ -185,7 +185,7 @@ function client() {
       hero.className = '';
       heroKey = '';
       hero.replaceChildren();
-      return $('notices').replaceChildren();
+      return renderNotes(null);
     }
     const waiting = shown.running && s.verdict === 'silent';
     const [word, tone] = answer(s);
@@ -213,11 +213,66 @@ function client() {
           el('div', { class: 'art' }, bubbles(s), face(moodOf(s, waiting, tone)))));
       }
     }
-    $('notices').replaceChildren(
-      ...(s.rejections || []).map((r) => el('div', { class: 'note', text: `${r.client || 'A program'} refused to be listened to, so its connection to ${r.host} failed. Run the command again: from now on it will be watched from the outside for that server.` })),
-      ...(s.notes || []).map((n) => el('div', { class: 'note', text: n })),
-      ...(s.internalErrors ? [el('div', { class: 'note', text: `${plural(s.internalErrors, 'internal error')} happened while watching, so something may be missing here.` })] : []),
-    );
+    renderNotes(s);
+  }
+
+  // --- notes ------------------------------------------------------------------
+  // Kept out of the way behind a button in the menu, one note per program
+  // rather than one per server, with a dot while there is something unread.
+
+  function notesOf(s) {
+    if (!s) return [];
+    const refused = new Map();
+    for (const r of s.rejections || []) {
+      const who = r.client || '';
+      if (!refused.has(who)) refused.set(who, []);
+      refused.get(who).push(r.host);
+    }
+    const out = [];
+    for (const [who, hosts] of refused) {
+      const one = hosts.length === 1;
+      const them = one ? 'that server' : 'these servers';
+      out.push({
+        title: `${who || 'A program'} refused to be listened to`,
+        text: `${one ? 'Its connection' : `Its connections to ${hosts.length} servers`} failed, because it does not accept blabbermouth's certificate. ${who ? `Run the command again: from now on it is watched from the outside for ${them}, so you see where it connects and how much it sends, but not what.` : `To leave ${them} alone, run it again with --passthrough.`}`,
+        hosts,
+      });
+    }
+    for (const n of s.notes || []) out.push({ text: n });
+    if (s.internalErrors) out.push({ text: `${plural(s.internalErrors, 'internal error')} happened while watching, so something may be missing here.` });
+    return out;
+  }
+
+  let notesKey = '';
+  let notesSeen = '';
+  function renderNotes(s) {
+    const list = notesOf(s);
+    const key = JSON.stringify(list);
+    const bell = $('bell');
+    bell.hidden = !list.length;
+    if (!list.length) openNotes(false);
+    if (key !== notesKey) {
+      notesKey = key;
+      $('bell-n').textContent = String(list.length);
+      bell.setAttribute('aria-label', `Notes, ${list.length}`);
+      $('notes-list').replaceChildren(...list.map((n) => el('div', { class: 'item' },
+        n.title ? el('b', { text: n.title }) : null,
+        el('p', { text: n.text }),
+        n.hosts ? el('ul', { class: 'hosts', 'aria-label': 'Servers' }, n.hosts.map((h) => el('li', {}, el('code', { text: h })))) : null)));
+    }
+    if ($('notes-panel').hidden === false) notesSeen = key;
+    bell.classList.toggle('new', Boolean(list.length) && key !== notesSeen);
+  }
+  function openNotes(open) {
+    const panel = $('notes-panel');
+    if (panel.hidden === !open) return;
+    panel.hidden = !open;
+    $('bell').setAttribute('aria-expanded', String(open));
+    if (open) {
+      notesSeen = notesKey;
+      $('bell').classList.remove('new');
+      $('notes-close').focus();
+    }
   }
 
   // --- pages ----------------------------------------------------------------
@@ -633,10 +688,15 @@ function client() {
   $('find').addEventListener('input', (e) => { state.find = e.target.value; renderView(); });
   $('flagged').addEventListener('change', (e) => { state.flagged = e.target.checked; renderView(); });
 
+  $('bell').addEventListener('click', () => openNotes($('notes-panel').hidden));
+  const closeNotes = () => { if (!$('notes-panel').hidden) { openNotes(false); $('bell').focus(); } };
+  $('notes-close').addEventListener('click', closeNotes);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNotes(); });
+
   const root = document.documentElement;
   // Light unless dark was asked for.
   const isDark = () => root.dataset.theme === 'dark';
-  const themeLabel = () => { $('theme').textContent = isDark() ? 'Light theme' : 'Dark theme'; };
+  const themeLabel = () => { $('theme').replaceChildren(isDark() ? 'Light' : 'Dark', el('span', { class: 'wide', text: ' theme' })); };
   try {
     const kept = localStorage.getItem('blabbermouth-theme');
     if (kept === 'light' || kept === 'dark') root.dataset.theme = kept;

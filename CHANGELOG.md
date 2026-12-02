@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Dashboard: notes (such as a program refusing to be listened to) no longer
+  stack up at the top of every page. They sit behind a Notes button in the
+  menu, with a dot while unread, and open in a panel on the right.
+- One note per program instead of one per server, in the dashboard and in
+  the terminal report.
+
 ## 0.1.0
 
 First version.
