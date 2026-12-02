@@ -7,8 +7,8 @@ Notes for publishing blabbermouth. Not part of the npm package.
 Do these in order. The first two can change what the README is allowed to say.
 
 1. **Push to GitHub and watch CI.** The workflow in `.github/workflows/test.yml`
-   runs the tests on Ubuntu and macOS with Node 20, 22 and 24. Ubuntu passes on
-   all three on both. If one fails later, fix that
+   runs the tests on Ubuntu and macOS with Node 20, 22 and 24. All six pass
+   so far. If one fails later, fix that
    first, then update "What has actually been tested" in the README.
 2. **Run it on the tools you use every day** and add them to that table,
    with what happened. A table with fifteen honest rows is the most
