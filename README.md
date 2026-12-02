@@ -205,10 +205,10 @@ hardening described below:
 | Apple's system Python 3.9 `urllib` | refuses the certificate: fails once, then is tunnelled |
 
 The test suite and the demo also pass on GitHub's runners: Ubuntu with Node 20,
-22 and 24, and macOS with Node 22 and 24. On Node 22 a watched Node program may print
+22 and 24, and macOS with Node 20, 22 and 24. On Node 22 a watched Node program may print
 Node's own `EnvHttpProxyAgent is experimental` warning.
 
-Not yet tested: Windows, Node 20 on macOS, the programs above on Linux,
+Not yet tested: Windows, the programs above on Linux,
 interactive (full-screen) agent sessions, pip, uv, cargo, Deno, Bun, Codex,
 Gemini CLI, Cursor, package installs. Reports of what works and what
 does not are very welcome.

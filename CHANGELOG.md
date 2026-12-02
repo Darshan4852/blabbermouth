@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - Dashboard: notes (such as a program refusing to be listened to) no longer
   stack up at the top of every page. They sit behind a Notes button in the

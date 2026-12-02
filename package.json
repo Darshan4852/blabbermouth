@@ -1,6 +1,6 @@
 {
   "name": "blabbermouth",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "See everything a command sends to the internet, and catch it leaking your email, your keys or your device ID.",
   "keywords": [
     "privacy",
