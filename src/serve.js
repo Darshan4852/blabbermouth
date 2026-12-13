@@ -37,6 +37,8 @@ async function serveProxy(settings, options, { stdout, stderr, writeOutputs }) {
     [
       '',
       `  blabbermouth proxy is listening on ${proxy.url}  (${plural(session.wires.length, 'tripwire')} armed)`,
+      session.upstreamProxy ? `  It reaches the internet through ${session.upstreamProxy}.` : null,
+      ...session.upstreamErrors.map((problem) => `  Not using the proxy in the environment (${problem}); connecting directly.`),
       '',
       '  In the shell that will start the program you want to watch:',
       '',

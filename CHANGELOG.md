@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+Found by using it for real on Linux behind an HTTP proxy, and fixed:
+
+- **Behind a proxy, every request failed.** The watched command's
+  `HTTPS_PROXY` was pointed at blabbermouth, which then tried to reach
+  servers directly; on a network where the only way out is a proxy, each
+  request got a `502` and the report still said `TIGHT-LIPPED`. blabbermouth
+  now goes out through the proxy in `HTTPS_PROXY`, `HTTP_PROXY` or
+  `ALL_PROXY`, honours `NO_PROXY`, sends a password in the proxy URL, and
+  says which proxy it uses. `--upstream-proxy <url>` names one,
+  `--no-upstream-proxy` ignores the variables.
+- **npm could go around blabbermouth.** With `npm_config_https_proxy` (or
+  `https-proxy` in `~/.npmrc`) set, npm used that proxy instead and the run
+  came out `SILENT`. npm's, Yarn's and `global-agent`'s own proxy and
+  no-proxy variables are now pointed at blabbermouth as well, and
+  `npm_config_cafile` at its bundle.
+- **A failed request did not say why.** The report now lists servers that
+  could not be reached, with the reason (what the upstream proxy answered,
+  `ENOTFOUND`, a certificate error), and suggests what to try. So do the
+  dashboard's notes and `--live`, and the verdict line counts them.
+- `--port` with a port in use printed a stack trace; it now says the port is
+  taken.
+
 ## 0.1.1
 
 - Dashboard: notes (such as a program refusing to be listened to) no longer

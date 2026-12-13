@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { parseArgs, sessionOptions, UsageError } = require('../src/cli');
-const { exec } = require('./helpers');
+const { exec, cleanEnv } = require('./helpers');
 
 const BIN = path.join(__dirname, '..', 'bin', 'blabbermouth.js');
 const CLIENT = path.join(__dirname, 'fixtures', 'client.js');
@@ -161,7 +161,7 @@ test('the demo finds what the pretend tool leaks, without touching the network',
 
 test('a command killed by a signal is reported as such', async () => {
   const child = spawn(process.execPath, [BIN, ...ISOLATED, '--no-save', '--', process.execPath, '-e', 'setTimeout(() => {}, 30000); console.log("ready")'], {
-    env: { ...process.env, NO_COLOR: '1', BLABBERMOUTH_HOME: path.join(tmp, 'home') },
+    env: { ...cleanEnv(), NO_COLOR: '1', BLABBERMOUTH_HOME: path.join(tmp, 'home') },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stderr = '';

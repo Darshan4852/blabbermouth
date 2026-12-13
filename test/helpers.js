@@ -321,12 +321,21 @@ function hasCurl() {
   return new Promise((resolve) => execFile('curl', ['--version'], (err) => resolve(!err)));
 }
 
+// A proxy the machine running the tests goes through must not change what
+// the tests see: blabbermouth would route the test traffic through it.
+const MACHINE_PROXY = /^(https?_proxy|all_proxy|no_proxy|npm_config_(https_)?proxy|npm_config_noproxy|global_agent_\w+|yarn_https?_proxy)$/i;
+function cleanEnv() {
+  const env = {};
+  for (const [name, value] of Object.entries(process.env)) if (!MACHINE_PROXY.test(name)) env[name] = value;
+  return env;
+}
+
 function exec(cmd, args, { env = {}, timeout = 20000, cwd } = {}) {
   return new Promise((resolve) => {
-    execFile(cmd, args, { encoding: 'utf8', timeout, cwd, env: { ...process.env, ...env }, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(cmd, args, { encoding: 'utf8', timeout, cwd, env: { ...cleanEnv(), ...env }, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
       resolve({ code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, stdout, stderr });
     });
   });
 }
 
-module.exports = { FAKE, fakeWires, startOrigin, startProxy, waitForRecords, connectTunnel, tlsTunnel, h1, h2, hasCurl, exec, readAll };
+module.exports = { cleanEnv, FAKE, fakeWires, startOrigin, startProxy, waitForRecords, connectTunnel, tlsTunnel, h1, h2, hasCurl, exec, readAll };

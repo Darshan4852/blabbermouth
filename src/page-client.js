@@ -238,6 +238,15 @@ function client() {
         hosts,
       });
     }
+    const unreachable = s.unreachable || [];
+    if (unreachable.length) {
+      const one = unreachable.length === 1;
+      out.push({
+        title: one ? `${unreachable[0].host} could not be reached` : `${unreachable.length} servers could not be reached`,
+        text: `blabbermouth could not get through to ${one ? 'it' : 'them'}, so ${one ? 'that request' : 'those requests'} failed: ${unreachable[0].reason}.${s.upstreamProxy || !unreachable.some((u) => /^(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ECONNRESET)$/.test(u.reason)) ? '' : ' If this network only lets traffic out through a proxy, set HTTPS_PROXY or use --upstream-proxy.'}`,
+        hosts: unreachable.map((u) => u.host),
+      });
+    }
     for (const n of s.notes || []) out.push({ text: n });
     if (s.internalErrors) out.push({ text: `${plural(s.internalErrors, 'internal error')} happened while watching, so something may be missing here.` });
     return out;

@@ -47,6 +47,9 @@ Other
   --no-h2                offer only HTTP/1.1 to the command
   --insecure             do not verify the certificates of the servers contacted
   --port <n>             proxy port (default: a free one)
+  --upstream-proxy <url> reach the internet through this HTTP proxy (default: HTTPS_PROXY,
+                         HTTP_PROXY or ALL_PROXY from your environment, minus NO_PROXY)
+  --no-upstream-proxy    connect to servers directly, even if those variables are set
   -h, --help   -v, --version
 
 Examples
@@ -55,10 +58,10 @@ Examples
   blabbermouth --fail-on-leak --quiet -- ./build.sh
 `;
 
-const VALUE_FLAGS = new Set(['allow', 'deny', 'trust', 'watch', 'passthrough', 'json', 'html', 'har', 'port']);
+const VALUE_FLAGS = new Set(['allow', 'deny', 'trust', 'watch', 'passthrough', 'json', 'html', 'har', 'port', 'upstream-proxy']);
 const BOOLEAN_FLAGS = new Set([
   'redact', 'block', 'live', 'ui', 'quiet', 'fail-on-leak', 'insecure', 'help', 'version',
-  'no-identity', 'no-device', 'no-secrets', 'no-intercept', 'no-save', 'no-h2', 'no-color', 'yes',
+  'no-identity', 'no-device', 'no-secrets', 'no-intercept', 'no-save', 'no-h2', 'no-color', 'yes', 'no-upstream-proxy',
 ]);
 
 class UsageError extends Error {}
@@ -119,6 +122,7 @@ function sessionOptions(options) {
     intercept: !options['no-intercept'],
     h2: !options['no-h2'],
     insecure: !!options.insecure,
+    upstreamProxy: options['no-upstream-proxy'] ? false : options['upstream-proxy'] || undefined,
     port,
     live: !!options.live,
     quiet: !!options.quiet,
@@ -302,6 +306,10 @@ async function main(argv, io = {}) {
     if (err instanceof UsageError) {
       stderr.write(`blabbermouth: ${err.message}\n`);
       return 64;
+    }
+    if (err && err.code === 'EADDRINUSE') {
+      stderr.write(`blabbermouth: port ${err.port} is already in use; choose another with --port, or leave --port out to use a free one\n`);
+      return 69;
     }
     throw err;
   }
