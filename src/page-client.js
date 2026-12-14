@@ -4,7 +4,8 @@
 // network is written with textContent, never as markup.
 
 /* global document, window, location, navigator, EventSource, fetch, localStorage */
-function client() {
+// layoutGraph, layoutTimeline and stateOfMessage come from page-graph.js.
+function client(layoutGraph, layoutTimeline, stateOfMessage) {
   const data = JSON.parse(document.getElementById('data').textContent);
   const $ = (id) => document.getElementById(id);
   const MAX_STOPS = 200;
@@ -346,6 +347,7 @@ function client() {
       el('span', { class: 'big', text: String(items.length) }), el('span', { class: 't', text: title }), el('span', { class: 'names', text: easy(andList(items.length > 3 ? [...items.slice(0, 2).map((x) => x.label), `${items.length - 2} more`] : items.map((x) => x.label))) })));
     return [
       tiles.length ? el('div', { class: 'tiles' }, tiles) : el('p', { class: 'allclear', text: shown.running ? 'Nothing of yours has been found yet.' : !s.totals.requests ? 'This command did not use the network.' : s.totals.opaque === s.totals.requests ? 'Nothing could be read, so what was sent is not known.' : 'Nothing of yours was found in what was read.' }),
+      pictures(s, stops),
       el('div', { class: 'split' },
         stops.length ? el('div', {}, el('h2', { text: stops.some((x) => !['clean', 'dark', 'stopped'].includes(x.state)) ? 'Who got something' : 'Where it connected' }),
           el('ul', { class: 'top-servers' }, stops.slice(0, 5).map((stop) => el('li', {}, el('button', { type: 'button', 'data-k': `top:${stop.host}`, onclick: () => toServer(stop.host) },
@@ -356,6 +358,72 @@ function client() {
           el('ol', { class: 'short-steps' }, steps.slice(0, 3).map((step) => el('li', {}, el('b', { text: step.title }), ` ${step.text}`))),
           el('a', { class: 'next', href: '#fix', text: steps.length > 3 ? `All ${steps.length} steps, with the commands` : 'The commands for this' })) : null)];
   }
+
+  // --- the pictures -----------------------------------------------------------
+  // Where it went, as a graph: your computer in the middle and every server it
+  // talked to around it. A line is as thick as what was sent and coloured by
+  // the worst thing in it; a stopped one ends at a wall. Then when it went,
+  // one dot per message. Both are drawn here, by hand, in SVG.
+
+  const narrowScreen = () => window.innerWidth < 640;
+  const words = (text) => document.createTextNode(text);
+  const press = (node, action) => {
+    node.addEventListener('click', action);
+    node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action(); } });
+    return node;
+  };
+
+  function graph(s, stops) {
+    const g = layoutGraph(stops, { narrow: narrowScreen() });
+    const what = (node) => (node.more ? `${node.label}, ${bytes(node.sent)} sent` : `${node.host}: ${KEY[RANK[node.state]][1].toLowerCase()}, ${plural(node.requests, 'message')}, ${bytes(node.sent)} sent${node.blocked ? `, ${node.blocked} blocked` : ''}`);
+    const edges = g.nodes.map((node) => draw('g', { class: `gedge ${node.state}` },
+      draw('path', { d: node.d, 'stroke-width': node.w }),
+      node.wall ? draw('line', { class: 'gwall', x1: node.wall.x1, y1: node.wall.y1, x2: node.wall.x2, y2: node.wall.y2 }) : words('')));
+    const nodes = g.nodes.map((node) => press(draw('g', { class: `gnode ${node.state}${node.more ? ' rest' : ''}`, tabindex: '0', role: 'button', 'aria-label': what(node), 'data-k': `graph:${node.host || 'more'}` },
+      draw('title', {}, what(node)),
+      draw('circle', { cx: node.x, cy: node.y, r: node.r }),
+      draw('text', { x: node.lx, y: node.ly, 'text-anchor': node.anchor, 'dominant-baseline': 'middle' }, node.label)),
+    () => (node.more ? go('servers') : toServer(node.host))));
+    const me = face(moodOf(s, shown.running && s.verdict === 'silent', answer(s)[1]));
+    const size = g.me.r * 2;
+    me.setAttribute('x', g.me.x - size / 2);
+    me.setAttribute('y', g.me.y - size / 2 - 6);
+    me.setAttribute('width', size);
+    me.setAttribute('height', size);
+    return draw('svg', { class: `graph${narrowScreen() ? ' narrow' : ''}`, viewBox: `0 0 ${g.width} ${g.height}`, role: 'group', 'aria-label': 'Where it went: your computer, and each server it sent something to. Choose a server for its details.' },
+      draw('g', { 'aria-hidden': 'true' }, ...edges),
+      me,
+      draw('text', { class: 'gme-label', x: g.me.x, y: g.me.y + g.me.r + 18, 'text-anchor': 'middle', 'aria-hidden': 'true' }, 'Your computer'),
+      ...nodes);
+  }
+
+  function timeline(s, stops) {
+    const messages = [...shown.records.values()].map((r) => ({ id: r.id, host: hostOf(r), t0: r.t0, state: stateOfMessage(r) }));
+    const t = layoutTimeline(messages, stops.map((x) => x.host), { narrow: narrowScreen(), start: s.startedAt ? Date.parse(s.startedAt) : undefined });
+    if (!t) return null;
+    const seconds = (ms) => (t.span < 2000 ? `${ms} ms` : duration(ms));
+    return draw('svg', { class: 'timeline', viewBox: `0 0 ${t.width} ${t.height}`, role: 'img', 'aria-label': `${plural(messages.length, 'message')} over ${seconds(t.span)}, one row per server.` },
+      ...t.lanes.map((lane) => draw('g', { class: 'lane' },
+        draw('line', { x1: t.left, x2: t.width - t.right, y1: lane.y, y2: lane.y }),
+        draw('text', { x: lane.lx, y: lane.ly, 'text-anchor': lane.anchor, 'dominant-baseline': 'middle' }, lane.label))),
+      draw('line', { class: 'axis', x1: t.left, x2: t.width - t.right, y1: t.axis, y2: t.axis }),
+      ...t.ticks.map((tick, i) => draw('text', { class: 'tick', x: tick.x, y: t.axis + 18, 'text-anchor': i === 0 ? 'start' : i === 2 ? 'end' : 'middle' }, i === 0 ? 'start' : `+${seconds(tick.at)}`)),
+      ...t.dots.map((dot) => draw('circle', { class: `dot ${dot.state}`, cx: dot.x, cy: dot.y, r: 6 }, draw('title', {}, `${dot.host}, +${seconds(dot.at)}: ${KEY[RANK[dot.state]] ? KEY[RANK[dot.state]][1].toLowerCase() : ''}`))));
+  }
+
+  function pictures(s, stops) {
+    if (!stops.length) return null;
+    const present = KEY.filter(([id]) => stops.some((x) => x.state === id));
+    const when = timeline(s, stops);
+    return el('div', { class: 'pictures' },
+      el('h2', { text: 'Where it went' }),
+      el('p', { class: 'how', text: 'Each line goes to a server. A thicker line carried more, and its colour says the worst thing it carried. A line that stops at a bar was stopped before it got there. Choose a server for the details.' }),
+      graph(s, stops),
+      el('ul', { class: 'gkey', 'aria-label': 'What the colours mean' }, present.map(([id, label, title]) => el('li', { title }, el('span', { class: `sw ${id}`, 'aria-hidden': 'true' }), label))),
+      when ? [el('h2', { text: 'When it went' }), el('p', { class: 'how', text: 'One dot per message, one row per server, from the start of the run to the last message.' }), when] : null);
+  }
+  let wasNarrow = narrowScreen();
+  window.addEventListener('resize', () => { if (narrowScreen() !== wasNarrow) { wasNarrow = narrowScreen(); if (state.page === 'overview' && shown.summary) renderView(); } });
 
   // --- the map --------------------------------------------------------------
 

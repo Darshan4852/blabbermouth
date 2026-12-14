@@ -125,6 +125,41 @@ h2 { font-weight: 700; font-size: 24px; line-height: 1.25; letter-spacing: -0.01
 .tile .names { grid-column: 1 / -1; font-size: 15px; line-height: 1.4; }
 .tile.leaked { background: var(--m-red); } .tile.ident { background: var(--m-yellow); } .tile.prompt { background: var(--m-violet); } .tile.stopped { background: var(--m-green); }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 52px 72px; margin-top: 52px; }
+.pictures { margin-top: 34px; }
+.pictures .how { color: var(--muted); margin: 4px 0 12px; max-width: 70ch; }
+.pictures h2 + .how + svg { margin-bottom: 8px; }
+.graph, .timeline { display: block; width: 100%; height: auto; background: var(--panel); border-radius: 12px; }
+.timeline { margin-bottom: 6px; }
+.gedge path { fill: none; stroke: var(--calm); stroke-linecap: round; opacity: 0.85; }
+.gedge.leaked path { stroke: var(--red); } .gedge.ident path { stroke: var(--yellow); } .gedge.prompt path { stroke: var(--violet); } .gedge.stopped path { stroke: var(--green); }
+.gedge.key path { stroke: var(--blue); stroke-dasharray: 12 7; stroke-linecap: butt; }
+.gedge.dark path { stroke-dasharray: 3 8; }
+.gwall { stroke: var(--green); stroke-width: 7; stroke-linecap: round; }
+.gme-label { fill: var(--ink); font-weight: 700; font-size: 14px; }
+.gnode { cursor: pointer; outline: none; }
+.gnode circle { fill: var(--m-calm); stroke: var(--calm); stroke-width: 3; transition: stroke-width 0.15s; }
+.gnode.leaked circle { fill: var(--m-red); stroke: var(--red); } .gnode.ident circle { fill: var(--m-yellow); stroke: var(--yellow); } .gnode.prompt circle { fill: var(--m-violet); stroke: var(--violet); }
+.gnode.key circle { fill: var(--m-blue); stroke: var(--blue); } .gnode.stopped circle { fill: var(--m-green); stroke: var(--green); }
+.gnode.rest circle { stroke-dasharray: 4 4; }
+.gnode text { fill: var(--ink); font-size: 14px; }
+.graph.narrow .gnode text, .graph.narrow .gme-label { font-size: 13px; }
+.gnode:hover circle, .gnode:focus-visible circle { stroke-width: 6; }
+.gnode:hover text, .gnode:focus-visible text { fill: var(--brand); text-decoration: underline; }
+.gnode:focus-visible circle { stroke: var(--brand); }
+.gkey { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 26px; padding: 0; list-style: none; color: var(--muted); font-size: 15px; }
+.gkey li { display: flex; align-items: center; gap: 8px; }
+.gkey .sw { width: 22px; height: 7px; border-radius: 4px; background: var(--calm); }
+.gkey .sw.leaked { background: var(--red); } .gkey .sw.ident { background: var(--yellow); } .gkey .sw.prompt { background: var(--violet); } .gkey .sw.stopped { background: var(--green); }
+.gkey .sw.key { background: repeating-linear-gradient(90deg, var(--blue) 0 7px, transparent 7px 10px); }
+.gkey .sw.dark { background: repeating-linear-gradient(90deg, var(--calm) 0 3px, transparent 3px 7px); }
+.timeline .lane line { stroke: var(--line); stroke-width: 1; }
+.timeline .lane text { fill: var(--ink); font-size: 13px; }
+.timeline .axis { stroke: var(--muted); stroke-width: 1; }
+.timeline .tick { fill: var(--muted); font-size: 12px; }
+.timeline .dot { fill: var(--calm); stroke: var(--panel); stroke-width: 2; }
+.timeline .dot.leaked { fill: var(--red); } .timeline .dot.ident { fill: var(--yellow); } .timeline .dot.prompt { fill: var(--violet); }
+.timeline .dot.key { fill: var(--blue); } .timeline .dot.stopped { fill: var(--green); }
+.timeline .dot.dark { fill: var(--panel); stroke: var(--calm); }
 .top-servers { margin-top: 12px; }
 .top-servers button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 16px; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .top-servers .host { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
@@ -220,7 +255,7 @@ ul.things > li:last-child { border-bottom: 1px solid var(--line); }
 .wire.dark::before { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 11px); }
 .running .stop .wire::before { animation: hum 2s steps(6) infinite; }
 @keyframes hum { 50% { opacity: 0.5; } }
-@media (prefers-reduced-motion: reduce) { .hero .live, .running .stop .wire::before, .bubble { animation: none; } .tile { transition: none; } .tile:hover { translate: none; } }
+@media (prefers-reduced-motion: reduce) { .gnode circle { transition: none; } .hero .live, .running .stop .wire::before, .bubble { animation: none; } .tile { transition: none; } .tile:hover { translate: none; } }
 
 /* messages */
 .scroll { overflow-x: auto; margin-top: 14px; }

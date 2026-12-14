@@ -5,6 +5,7 @@
 
 const { CSS } = require('./page-style');
 const { client } = require('./page-client');
+const { layoutGraph, layoutTimeline, stateOfMessage } = require('./page-graph');
 
 // live: updates will follow. server: there is a blabbermouth behind the page
 // that can list, open and delete saved runs. summary may be null then.
@@ -62,7 +63,7 @@ function renderPage({ summary, records = [], live = false, server = false, versi
   <footer>Made on your computer by blabbermouth ${plain((summary && summary.version) || version)}. This page loads nothing from the internet, and the contents of messages are not kept.</footer>
 </main>
 <script id="data" type="application/json">${data}</script>
-<script>(${client.toString()})();</script>
+<script>(${client.toString()})(${layoutGraph.toString()}, ${layoutTimeline.toString()}, ${stateOfMessage.toString()});</script>
 </body>
 </html>
 `;
