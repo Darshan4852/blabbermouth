@@ -23,6 +23,10 @@ Found by using it for real on Linux behind an HTTP proxy, and fixed:
   dashboard's notes and `--live`, and the verdict line counts them.
 - `--port` with a port in use printed a stack trace; it now says the port is
   taken.
+- **Options after a subcommand ran a different program.** `blabbermouth last
+  --html report.html`, as the help shows it, ran the system's own `last`
+  command under watch instead of writing the report; so did `proxy --port`
+  and `delete 2 --yes`. Subcommands now read the options that follow them.
 
 ## 0.1.1
 

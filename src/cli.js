@@ -68,13 +68,20 @@ class UsageError extends Error {}
 
 // Options come first; everything from the first word that is not an option
 // (or after "--") is the command, flags and all.
+// Subcommands take their options after the name too (`blabbermouth last --html
+// report.html`). Without this, the options ended option parsing and the whole
+// line ran as a command: the system's own `last`, for one.
+const SUBCOMMANDS = new Set(['demo', 'last', 'runs', 'dashboard', 'delete', 'tripwires', 'forget', 'proxy']);
+
 function parseArgs(argv) {
   const options = { watch: [] };
   let explicit = false; // was there a "--"?
   let i = 0;
+  const words = []; // a subcommand and its arguments
   for (; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--') {
+      if (words.length) return { options, rest: [...words, ...argv.slice(i)], explicit: false };
       explicit = true;
       i++;
       break;
@@ -96,10 +103,13 @@ function parseArgs(argv) {
       }
     } else if (arg.startsWith('-') && arg.length > 1) {
       throw new UsageError(`unknown option ${arg}`);
+    } else if (words.length || SUBCOMMANDS.has(arg)) {
+      words.push(arg);
     } else {
       break;
     }
   }
+  if (words.length) return { options, rest: [...words, ...argv.slice(i)], explicit };
   return { options, rest: argv.slice(i), explicit };
 }
 
