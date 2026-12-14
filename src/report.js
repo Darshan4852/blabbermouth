@@ -45,7 +45,8 @@ class Aggregator {
     this.credentials = new Map();
     this.notes = new Set();
     this.rejections = new Map();
-    this.totals = { requests: 0, sent: 0, received: 0, opaque: 0, blocked: 0, redacted: 0, errors: 0 };
+    this.unreachable = new Map(); // host -> why blabbermouth could not reach it
+    this.totals = { requests: 0, sent: 0, received: 0, opaque: 0, blocked: 0, redacted: 0, errors: 0, unreachable: 0 };
   }
 
   // The key to count a host under: its own, until there are too many.
@@ -92,6 +93,12 @@ class Aggregator {
     if (!record.inspected) totals.opaque++;
     if (record.blocked) totals.blocked++;
     if (record.error) totals.errors++;
+    if (record.unreachable) {
+      totals.unreachable++;
+      const entry = this.unreachable.get(name);
+      if (entry) entry.count++;
+      else if (this.unreachable.size < 100) this.unreachable.set(name, { host: name, count: 1, reason: String(record.error || 'no answer') });
+    }
     if (record.note && notes.size < 20 && /scan limit|could not be decoded|scan failed|without redaction/.test(record.note)) notes.add(`${name}: ${record.note}`);
 
     for (const finding of record.findings || []) {
@@ -196,6 +203,8 @@ class Aggregator {
       telemetry: telemetry.map((h) => ({ host: h.host, requests: h.requests, sent: h.sent, ids: h.ids })),
       hosts: hostList,
       rejections: [...rejections.values()],
+      unreachable: [...this.unreachable.values()],
+      upstreamProxy: info.upstreamProxy || null,
       notes: [...notes],
     };
     return describe(summary);
@@ -270,6 +279,7 @@ function verdictLine(summary) {
     if (unchecked) said.push(`${plural(unchecked, 'secret')} sent where the owner is unknown`);
     said.push(...stoppedText);
     if (t.opaque) said.push(`${plural(t.opaque, 'connection')} could not be inspected`);
+    if (t.unreachable) said.push(`${plural(t.unreachable, 'request')} never reached ${t.unreachable === 1 ? 'its server' : 'their servers'}`);
     return [word, said.join('; ')];
   }
   const active = summary.leaks.filter((l) => l.active && l.severity !== 'low');
@@ -371,6 +381,18 @@ function renderTerminal(summary, { color = false, width = 100 } = {}) {
     line(`    ${c.dim(client ? `Run the command again: ${who} will now be watched from the outside for ${one ? 'that host' : 'those hosts'} (destination and size only).` : `Use --passthrough ${hosts.map((h) => h.replace(/:\d+$/, '')).join(',')} to leave ${one ? 'that host' : 'those hosts'} alone.`)}`);
   }
 
+  // And when the network did not let us through.
+  const unreachable = summary.unreachable || [];
+  if (unreachable.length) {
+    const count = unreachable.reduce((sum, u) => sum + u.count, 0);
+    line();
+    line(`  ${c.yellowBold('!')} ${c.yellow(`blabbermouth could not reach ${plural(unreachable.length, 'server')}, so ${count === 1 ? 'that request' : `${count} requests`} failed:`)}`);
+    for (const u of unreachable.slice(0, MAX_ROWS)) line(`      ${truncate(u.host, hostWidth - 2).padEnd(hostWidth)}${c.dim(truncate(u.reason, Math.max(30, width - hostWidth - 8)))}`);
+    if (unreachable.length > MAX_ROWS) line(c.dim(`      … and ${plural(unreachable.length - MAX_ROWS, 'more host')}`));
+    const hint = unreachableHint(summary);
+    if (hint) line(`    ${c.dim(hint)}`);
+  }
+
   const leakSection = (title, list, paintLabel) => {
     if (!list.length) return;
     line();
@@ -462,10 +484,31 @@ function renderTerminal(summary, { color = false, width = 100 } = {}) {
   return out.join('\n');
 }
 
+const CERT_PROBLEM = /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER|ERR_TLS|HOSTNAME_MISMATCH/;
+const NETWORK_PROBLEM = /^(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ECONNRESET)$/;
+
+// What to try when servers could not be reached, if the reasons say.
+function unreachableHint(summary) {
+  const reasons = (summary.unreachable || []).map((u) => u.reason);
+  if (reasons.some((r) => CERT_PROBLEM.test(r))) {
+    return 'A server certificate was not trusted. If this network inspects TLS, set NODE_EXTRA_CA_CERTS or SSL_CERT_FILE to its CA before starting blabbermouth.';
+  }
+  if (!summary.upstreamProxy && reasons.some((r) => NETWORK_PROBLEM.test(r))) {
+    return 'If this network only lets traffic out through a proxy, set HTTPS_PROXY or use --upstream-proxy <url>.';
+  }
+  return null;
+}
+
 // One line per finished exchange, for --live.
 function renderLine(record, { color = false } = {}) {
   const c = palette(color);
-  const status = record.blocked ? c.yellow('BLOCKED') : record.error ? c.red(String(record.error).slice(0, 24)) : String(record.status ?? '');
+  const status = record.blocked
+    ? c.yellow('BLOCKED')
+    : record.unreachable
+      ? `${c.red('FAILED')} ${c.dim(truncate(String(record.error), 80))}`
+      : record.error
+        ? c.red(String(record.error).slice(0, 24))
+        : String(record.status ?? '');
   const size = `↑${bytes(record.reqBytes || 0)} ↓${bytes(record.resBytes || 0)}`;
   const who = record.client ? c.dim(` [${record.client.name}]`) : '';
   const target = record.inspected ? `${record.method} ${hostKey(record)}${truncate(record.path || '', 60)}` : `TUNNEL ${hostKey(record)} ${c.dim('(not inspected)')}`;

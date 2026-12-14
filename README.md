@@ -166,6 +166,30 @@ blabbermouth proxy                   # only the proxy, for programs you start yo
 
 ![The dashboard: the answer as a headline beside a computer with a face that is blurting it out, then how much of what got out, which servers got it and what to do next](docs/dashboard.png)
 
+## Behind a proxy
+
+On a network where the only way out is an HTTP proxy (most corporate
+networks, many CI runners and sandboxes), blabbermouth goes out through it.
+It takes the proxy from `HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY` in the
+environment you start it from, honours `NO_PROXY`, and says so in the first
+line: `(… tripwires armed; out through http://proxy.corp:3128)`.
+
+```bash
+blabbermouth --upstream-proxy http://user:pass@proxy.corp:3128 -- <command>   # name it yourself
+blabbermouth --no-upstream-proxy -- <command>                                 # ignore the variables
+```
+
+Inside the watched command, every proxy setting that would let it go around
+blabbermouth points at blabbermouth instead: the standard variables, and
+npm's, Yarn's and `global-agent`'s own, which those tools prefer over them
+(and npm over `~/.npmrc`). When a request cannot reach its server, the report
+lists it under a warning with the reason, such as what the upstream proxy
+answered.
+
+If the network also inspects TLS, point `NODE_EXTRA_CA_CERTS` or
+`SSL_CERT_FILE` at its CA before starting blabbermouth, as you would for any
+other tool; the report suggests this when a certificate is not trusted.
+
 ## How it works
 
 1. A proxy starts on 127.0.0.1 and a certificate authority is generated in
@@ -185,7 +209,8 @@ blabbermouth proxy                   # only the proxy, for programs you start yo
    found. Never header values, never bodies. Paths and the command line are
    masked before they are printed or saved.
 
-blabbermouth makes no network requests of its own. See [SECURITY.md](SECURITY.md)
+blabbermouth makes no network requests of its own; it only forwards the
+command's, through your upstream proxy when there is one. See [SECURITY.md](SECURITY.md)
 for the threat model.
 
 ## What has actually been tested
@@ -208,10 +233,23 @@ The test suite and the demo also pass on GitHub's runners: Ubuntu with Node 20,
 22 and 24, and macOS with Node 20, 22 and 24. On Node 22 a watched Node program may print
 Node's own `EnvHttpProxyAgent is experimental` warning.
 
-Not yet tested: Windows, the programs above on Linux,
-interactive (full-screen) agent sessions, pip, uv, cargo, Deno, Bun, Codex,
-Gemini CLI, Cursor, package installs. Reports of what works and what
-does not are very welcome.
+On Linux (Ubuntu in a container whose only way out is an HTTP proxy, Node
+22.23 and 24.22), going out through that proxy:
+
+| Program | Result |
+| --- | --- |
+| curl 8.5 (HTTP/2, HTTP/1.1 and plain HTTP) | decrypted |
+| Node.js 22 and 24 `fetch` and `https` | decrypted |
+| Python 3.13 `urllib` | decrypted |
+| git 2.43 (`ls-remote` over HTTPS) | decrypted |
+| npm 10.9 (`npm view`, `npm install`) | decrypted |
+| pip 24.0 (`pip download`) | decrypted |
+| gh 2.89 (a Go program, which on Linux reads `SSL_CERT_FILE`) | decrypted |
+| Bun 1.4 `fetch` | decrypted |
+
+Not yet tested: Windows, interactive (full-screen) agent sessions, uv,
+cargo, Deno, Codex, Gemini CLI, Cursor. Reports of what works and what does
+not are very welcome.
 
 ## How hard it has been pushed
 
@@ -266,7 +304,12 @@ request fails, the report counts it, and the run carries on.
 - **Encodings are undone once.** A value in base64 twice, percent-encoded twice
   (`%2540` for `@`), or encrypted, is not seen: it is neither reported nor
   redacted.
-- **An existing corporate proxy is not chained to.**
+- **Only HTTP proxies are chained to.** A SOCKS upstream proxy, or one that
+  wants NTLM or Kerberos rather than a user name and password in its URL, is
+  not supported (see [Behind a proxy](#behind-a-proxy)).
+- **Node.js programs need a recent Node** (22.21 or newer, or 24) for their
+  built-in `fetch` and `https` to use a proxy at all. On older versions they
+  connect directly and are not seen.
 - **Redaction needs the whole request body first**, so streaming RPCs and
   bodies over 32 MB are forwarded as they are and reported. Only the first
   2 MB of a body is searched.

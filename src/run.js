@@ -10,6 +10,7 @@ const { collectTripwires } = require('./tripwires');
 const { configuredHomes } = require('./homes');
 const { ProcessResolver } = require('./procs');
 const { trustedRoots, writeCaFiles, buildChildEnv } = require('./env');
+const { upstreamFromEnv } = require('./upstream');
 const { Aggregator, renderTerminal, renderLine, plural } = require('./report');
 const { saveRun, publicRecord, loadUntrusting, rememberUntrusting } = require('./store');
 const { version } = require('../package.json');
@@ -30,6 +31,9 @@ async function startSession(options = {}) {
   const ca = intercept ? new EphemeralCA() : null;
   const roots = trustedRoots(env);
   const proxyOptions = options.proxyOptions || {};
+  // The proxy this machine already goes through, if any: the command's own
+  // proxy variables are about to point at us, so we take that one over.
+  const upstream = upstreamFromEnv(env, options.upstreamProxy);
 
   const proxy = new BlabProxy({
     ca,
@@ -39,6 +43,7 @@ async function startSession(options = {}) {
     insecure: !!options.insecure,
     upstreamCa: proxyOptions.extraUpstreamCa ? [...roots, ...proxyOptions.extraUpstreamCa] : roots,
     connectOverride: proxyOptions.connectOverride,
+    upstream,
     passthrough: options.passthrough || [],
     keepBodies: options.keepBodies || 0,
     policy: { redact: !!options.redact, block: !!options.block, allow: options.allow || null, deny: options.deny || null },
@@ -55,6 +60,14 @@ async function startSession(options = {}) {
     }
   });
   await proxy.listen(options.port || 0);
+  // Pointed at ourselves (HTTPS_PROXY exported for `blabbermouth proxy` in
+  // the same shell, say): that would be a loop, not a way out.
+  if (upstream) {
+    const self = (p) => p && p.port === proxy.port && /^(127\.0\.0\.1|localhost|::1)$/i.test(p.host);
+    if (self(upstream.https)) upstream.https = null;
+    if (self(upstream.http)) upstream.http = null;
+  }
+  const upstreamProxy = upstream && (upstream.https || upstream.http) ? (upstream.https || upstream.http).shown : null;
 
   const resolver = new ProcessResolver({ proxyPort: proxy.port, pathEnv: env.PATH });
   const untrusting = options.save === false ? {} : loadUntrusting(env);
@@ -90,6 +103,8 @@ async function startSession(options = {}) {
     files,
     childEnv,
     intercept,
+    upstreamProxy,
+    upstreamErrors: upstream ? upstream.errors : [],
     startedAt: Date.now(),
     async stop() {
       await proxy.close();
@@ -108,6 +123,7 @@ function summarizeSession(session, info) {
     recordsKept: session.proxy.records.length,
     recordsDropped: session.proxy.droppedRecords,
     internalErrors: (session.internal ? session.internal.errors : 0) + (session.proxy.internalErrors || 0),
+    upstreamProxy: session.upstreamProxy || null,
     ...info,
   });
 }
@@ -163,7 +179,13 @@ async function runCommand(command, options = {}, io = {}) {
   });
   if (options.onSession) await options.onSession(session);
 
-  const mode = [options.redact && 'redacting', options.block && 'blocking leaks', !session.intercept && 'not decrypting'].filter(Boolean).join(', ');
+  for (const problem of session.upstreamErrors) say(`blabbermouth: not using the proxy in the environment: ${problem}; connecting directly`);
+  const mode = [
+    options.redact && 'redacting',
+    options.block && 'blocking leaks',
+    !session.intercept && 'not decrypting',
+    session.upstreamProxy && `out through ${session.upstreamProxy}`,
+  ].filter(Boolean).join(', ');
   say(`${color ? '\x1b[2m' : ''}blabbermouth: watching ${display} (${plural(session.wires.length, 'tripwire')} armed${mode ? `; ${mode}` : ''})${color ? '\x1b[0m' : ''}`);
 
   const result = await new Promise((resolve) => {

@@ -70,14 +70,25 @@ function writeCaFiles(caCertPem, { env = process.env, roots = trustedRoots(env) 
   };
 }
 
+// Every variable a common tool reads its proxy from. Tool-specific ones win
+// over HTTPS_PROXY in those tools, so a proxy already set in one of them (a
+// corporate one, say) would carry the traffic straight past us.
+const PROXY_VARIABLES = [
+  'HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy',
+  'npm_config_proxy', 'npm_config_https_proxy', // npm (and over ~/.npmrc)
+  'YARN_HTTP_PROXY', 'YARN_HTTPS_PROXY', // Yarn 2+
+  'GLOBAL_AGENT_HTTP_PROXY', 'GLOBAL_AGENT_HTTPS_PROXY', // global-agent (Electron, some CLIs)
+];
+const NO_PROXY_VARIABLES = ['NO_PROXY', 'no_proxy', 'npm_config_noproxy', 'GLOBAL_AGENT_NO_PROXY'];
+const LOCAL_ONLY = 'localhost,127.0.0.1,::1';
+
 function buildChildEnv(baseEnv, { proxyUrl, caPath, bundlePath, intercept = true }) {
   const env = { ...baseEnv };
 
-  for (const name of ['HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy']) env[name] = proxyUrl;
+  for (const name of PROXY_VARIABLES) env[name] = proxyUrl;
   // Local traffic is not "phoning home" and proxying it only risks breakage.
-  env.NO_PROXY = env.no_proxy = 'localhost,127.0.0.1,::1';
+  for (const name of NO_PROXY_VARIABLES) env[name] = LOCAL_ONLY;
   env.NODE_USE_ENV_PROXY = '1'; // Node 22.21+/24: make fetch() and http(s) honour the variables above
-  env.GLOBAL_AGENT_HTTP_PROXY = proxyUrl;
 
   if (intercept) {
     // Added to the default roots by the runtime:
@@ -98,6 +109,8 @@ function buildChildEnv(baseEnv, { proxyUrl, caPath, bundlePath, intercept = true
       'BUNDLE_SSL_CA_CERT', // Bundler
       'HEX_CACERTS_PATH', // Elixir Hex
       'HTTPLIB2_CA_CERTS', // Python httplib2
+      'npm_config_cafile', // npm, over a cafile in ~/.npmrc that would not include our CA
+      'NIX_SSL_CERT_FILE', // Nix-built programs
     ]) {
       env[name] = bundlePath;
     }
@@ -109,4 +122,4 @@ function buildChildEnv(baseEnv, { proxyUrl, caPath, bundlePath, intercept = true
   return env;
 }
 
-module.exports = { trustedRoots, writeCaFiles, buildChildEnv, readCerts };
+module.exports = { trustedRoots, writeCaFiles, buildChildEnv, readCerts, PROXY_VARIABLES, NO_PROXY_VARIABLES };

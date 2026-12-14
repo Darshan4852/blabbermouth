@@ -17,6 +17,7 @@ const tls = require('node:tls');
 const { EventEmitter } = require('node:events');
 const { categorize } = require('./hosts');
 const { WsFrameReader } = require('./ws');
+const { proxyFor, connectThrough } = require('./upstream');
 
 const HOP_BY_HOP = new Set([
   'connection', 'proxy-connection', 'proxy-authorization', 'proxy-authenticate', 'keep-alive', 'te', 'trailer',
@@ -25,6 +26,14 @@ const HOP_BY_HOP = new Set([
 const H2_FORBIDDEN = new Set(['connection', 'proxy-connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'host', 'http2-settings']);
 
 const noop = () => {};
+
+// What an error is called in the report: the code for ordinary network
+// errors (ECONNREFUSED), the sentence for ones blabbermouth made itself.
+function errorText(err) {
+  if (!err) return 'error';
+  if (err.blabMessage) return err.message;
+  return err.code || err.message || String(err);
+}
 
 function headerPairs(rawHeaders) {
   const pairs = [];
@@ -144,6 +153,9 @@ class BlabProxy extends EventEmitter {
     this.resolveClient = options.resolveClient || null;
     this.shouldBypassClient = options.shouldBypassClient || null;
     this.connectOverride = options.connectOverride || null; // tests: (host, port) -> { host, port }
+    // The proxy that connections to real servers go through, when the
+    // network only lets them out that way (see upstream.js).
+    this.upstream = options.upstream || null;
 
     this.records = [];
     this.maxRecords = options.maxRecords ?? 10000; // finished exchanges kept in detail
@@ -358,7 +370,26 @@ class BlabProxy extends EventEmitter {
 
   _agentFor(upstream, isTls) {
     const key = isTls ? 'https' : 'http';
-    if (!upstream[key]) upstream[key] = new (isTls ? https : http).Agent({ keepAlive: true, maxFreeSockets: 4 });
+    if (!upstream[key]) {
+      const agent = new (isTls ? https : http).Agent({ keepAlive: true, maxFreeSockets: 4 });
+      if (isTls && this.upstream) {
+        // HTTPS through the upstream proxy: a CONNECT tunnel first, then TLS
+        // inside it. (Plain HTTP is sent to the proxy as it is; see _openH1.)
+        const direct = agent.createConnection.bind(agent);
+        agent.createConnection = (options, callback) => {
+          const via = this._via(options.blabHost || options.host, options.port, 'https');
+          if (!via) return direct(options, callback);
+          connectThrough(via, options.host, options.port, (err, raw) => {
+            if (err) return callback(err);
+            this._track(raw);
+            const socket = tls.connect({ ...options, socket: raw });
+            return callback(null, socket);
+          });
+          return undefined;
+        };
+      }
+      upstream[key] = agent;
+    }
     return upstream[key];
   }
 
@@ -400,6 +431,79 @@ class BlabProxy extends EventEmitter {
 
   _connectTarget(host, port) {
     return this.connectOverride ? this.connectOverride(host, port) || { host, port } : { host, port };
+  }
+
+  // The upstream proxy to reach host:port through, or null to connect
+  // directly. Rerouted hosts (the demo, tests) are always reached directly.
+  _via(host, port, scheme) {
+    if (!this.upstream || this.connectOverride) return null;
+    return proxyFor(this.upstream, host, port, scheme);
+  }
+
+  // A plain TCP connection to host:port, directly or through the upstream
+  // proxy. callback(err, socket) once it is connected.
+  _dial(host, port, scheme, callback) {
+    const via = this._via(host, port, scheme);
+    if (via) {
+      const raw = connectThrough(via, host, port, callback);
+      this._track(raw);
+      return raw;
+    }
+    const target = this._connectTarget(host, port);
+    const socket = net.connect(target.port, target.host);
+    this._track(socket);
+    const onError = (err) => callback(err);
+    socket.once('error', onError);
+    socket.once('connect', () => {
+      socket.removeListener('error', onError);
+      callback(null, socket);
+    });
+    return socket;
+  }
+
+  // The same for TLS: callback(err, tlsSocket) once the handshake is done.
+  _dialTls(host, port, tlsOptions, callback) {
+    let settled = false;
+    const settle = (err, socket) => {
+      if (settled) return;
+      settled = true;
+      callback(err, socket);
+    };
+    const handshake = (socket) => {
+      this._track(socket);
+      const onError = (err) => {
+        socket.destroy();
+        settle(err);
+      };
+      socket.once('error', onError);
+      socket.once('secureConnect', () => {
+        socket.removeListener('error', onError);
+        settle(null, socket);
+      });
+    };
+    const via = this._via(host, port, 'https');
+    if (!via) {
+      const target = this._connectTarget(host, port);
+      const socket = tls.connect({ host: target.host, port: target.port, ...tlsOptions });
+      handshake(socket);
+      return { destroy: () => socket.destroy() };
+    }
+    let cancelled = false;
+    let tlsSocket = null;
+    const raw = connectThrough(via, host, port, (err, connected) => {
+      if (err) return settle(err);
+      if (cancelled) return connected.destroy();
+      tlsSocket = tls.connect({ ...tlsOptions, socket: connected });
+      return handshake(tlsSocket);
+    });
+    this._track(raw);
+    return {
+      destroy: () => {
+        cancelled = true;
+        raw.destroy();
+        if (tlsSocket) tlsSocket.destroy();
+      },
+    };
   }
 
   async _clientOf(socket) {
@@ -562,22 +666,30 @@ class BlabProxy extends EventEmitter {
       protocol: 'tunnel', method: 'CONNECT', host: meta.host, port: meta.port, path: '', inspected: false,
       client: meta.client, note: reason,
     });
-    const target = this._connectTarget(meta.host, meta.port);
-    const upstream = net.connect(target.port, target.host);
-    this._track(upstream);
+    let upstream = null;
+    let closed = false;
     const done = () => {
+      if (closed) return;
+      closed = true;
       socket.destroy();
-      upstream.destroy();
+      if (upstream) upstream.destroy();
       this._finish(record);
     };
-    upstream.on('error', (err) => {
-      record.error = err.code || err.message;
-      done();
-    });
     socket.on('error', done);
-    upstream.on('close', done);
     socket.on('close', done);
-    upstream.once('connect', () => {
+    const pending = this._dial(meta.host, meta.port, 'https', (err, connected) => {
+      if (closed) return connected && connected.destroy();
+      if (err) {
+        record.error = errorText(err);
+        record.unreachable = true;
+        return done();
+      }
+      upstream = connected;
+      upstream.on('error', (e) => {
+        record.error = errorText(e);
+        done();
+      });
+      upstream.on('close', done);
       // The byte counters are attached in the same tick as the pipes: a
       // 'data' listener added any earlier would start the socket flowing and
       // swallow the bytes we peeked at before the upstream was ready.
@@ -585,6 +697,11 @@ class BlabProxy extends EventEmitter {
       upstream.on('data', (chunk) => (record.resBytes += chunk.length));
       socket.pipe(upstream);
       upstream.pipe(socket);
+      return undefined;
+    });
+    // If the client leaves while we are still connecting, stop connecting.
+    socket.once('close', () => {
+      if (!upstream) pending.destroy();
     });
   }
 
@@ -975,6 +1092,18 @@ class BlabProxy extends EventEmitter {
       const servername = target.sni || (net.isIP(target.host) ? undefined : target.host);
       if (servername) options.servername = servername;
       Object.assign(options, this.upstreamTls);
+      options.blabHost = target.host;
+    } else {
+      // Plain HTTP through the upstream proxy is sent to it in absolute form,
+      // the way any client would.
+      const via = this._via(target.host, target.port, 'http');
+      if (via) {
+        options.host = via.host;
+        options.port = via.port;
+        const hostPart = net.isIPv6(target.host) ? `[${target.host}]` : target.host;
+        options.path = `http://${hostPart}${target.port === 80 ? '' : `:${target.port}`}${target.path}`;
+        if (via.auth) options.headers = { ...headerObject, 'Proxy-Authorization': via.auth };
+      }
     }
     const upReq = (isTls ? https : http).request(options);
     const handle = {
@@ -1044,20 +1173,13 @@ class BlabProxy extends EventEmitter {
     if (cached) return cached;
 
     const promise = new Promise((resolve) => {
-      const connectTo = this._connectTarget(target.host, target.port);
       const servername = target.sni || (net.isIP(target.host) ? undefined : target.host);
-      const socket = tls.connect({
-        host: connectTo.host,
-        port: connectTo.port,
-        servername,
-        ALPNProtocols: ['h2', 'http/1.1'],
-        ...this.upstreamTls,
-      });
-      socket.once('error', (err) => {
-        pool.h2.delete(origin);
-        resolve({ error: err });
-      });
-      socket.once('secureConnect', () => {
+      this._dialTls(target.host, target.port, { servername, ALPNProtocols: ['h2', 'http/1.1'], ...this.upstreamTls }, (err, socket) => {
+        if (err) {
+          pool.h2.delete(origin);
+          return resolve({ error: err });
+        }
+        socket.on('error', noop);
         if (socket.alpnProtocol !== 'h2') {
           this._h1Only.add(origin);
           pool.h2.delete(origin);
@@ -1119,8 +1241,9 @@ class BlabProxy extends EventEmitter {
   }
 
   _fail(res, isH2, record, err) {
-    const code = (err && (err.code || err.message)) || 'error';
+    const code = errorText(err);
     record.error = code;
+    if (!record.status) record.unreachable = true; // no answer came: the server was never reached
     record.status = record.status || 502;
     if (!res.headersSent) {
       this._reply(res, isH2, 502, `blabbermouth could not reach ${record.host}: ${code}\n`, { 'x-blabbermouth': 'upstream-error' });
@@ -1200,12 +1323,8 @@ class BlabProxy extends EventEmitter {
       return this._finish(record);
     }
 
-    const connectTo = this._connectTarget(target.host, target.port);
     const servername = target.sni || (net.isIP(target.host) ? undefined : target.host);
-    const upstream = isTls
-      ? tls.connect({ host: connectTo.host, port: connectTo.port, servername, ALPNProtocols: ['http/1.1'], ...this.upstreamTls })
-      : net.connect(connectTo.port, connectTo.host);
-    this._track(upstream);
+    let upstream = null;
 
     const reader = this.scanner
       ? new WsFrameReader((payload) => {
@@ -1228,28 +1347,18 @@ class BlabProxy extends EventEmitter {
     const done = (err) => {
       if (closed) return;
       closed = true;
-      if (err && !record.status) record.error = err.code || err.message;
+      if (err && !record.status) record.error = errorText(err);
       socket.destroy();
-      upstream.destroy();
+      if (upstream) upstream.destroy();
+      if (pending) pending.destroy();
       this._finish(record);
     };
 
-    let sawStatus = false;
-    upstream.on('data', (chunk) => {
-      record.resBytes += chunk.length;
-      if (!sawStatus) {
-        sawStatus = true;
-        const m = /^HTTP\/1\.[01] (\d{3})/.exec(chunk.subarray(0, 16).toString('latin1'));
-        if (m) record.status = Number(m[1]);
-      }
-    });
     let upgraded = false;
     const onClientData = (chunk) => {
       record.reqBytes += chunk.length;
       if (reader && upgraded) reader.push(chunk);
     };
-    upstream.on('error', done);
-    upstream.on('close', () => done());
     socket.on('close', () => done());
     socket.on('error', done);
     // WebSocket has no use for half-closed connections. When the client hangs
@@ -1258,9 +1367,27 @@ class BlabProxy extends EventEmitter {
     // what it sent is still delivered (pipe ends the client side), but the
     // client gets only a few seconds to close in turn.
     socket.once('end', () => done());
-    upstream.once('end', () => setTimeout(() => done(), 5000).unref());
 
-    upstream.once(isTls ? 'secureConnect' : 'connect', () => {
+    const start = (err, connected) => {
+      if (closed) return connected && connected.destroy();
+      if (err) {
+        record.unreachable = true;
+        return done(err);
+      }
+      upstream = connected;
+      let sawStatus = false;
+      upstream.on('data', (chunk) => {
+        record.resBytes += chunk.length;
+        if (!sawStatus) {
+          sawStatus = true;
+          const m = /^HTTP\/1\.[01] (\d{3})/.exec(chunk.subarray(0, 16).toString('latin1'));
+          if (m) record.status = Number(m[1]);
+        }
+      });
+      upstream.on('error', done);
+      upstream.on('close', () => done());
+      upstream.once('end', () => setTimeout(() => done(), 5000).unref());
+
       let headText = `${req.method} ${target.path} HTTP/1.1\r\n`;
       for (const [name, value] of headers) headText += `${name}: ${value}\r\n`;
       upstream.write(headText + '\r\n');
@@ -1273,7 +1400,11 @@ class BlabProxy extends EventEmitter {
       socket.on('data', onClientData);
       socket.pipe(upstream);
       upstream.pipe(socket);
-    });
+      return undefined;
+    };
+    const pending = isTls
+      ? this._dialTls(target.host, target.port, { servername, ALPNProtocols: ['http/1.1'], ...this.upstreamTls }, start)
+      : this._dial(target.host, target.port, 'http', start);
   }
 }
 

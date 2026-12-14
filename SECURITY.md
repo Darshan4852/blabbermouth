@@ -32,7 +32,11 @@ servers.
 
 **Nothing leaves the machine because of blabbermouth.** It makes no network
 requests of its own: no update check, no telemetry, no crash reports. It has
-no dependencies that could.
+no dependencies that could. The requests it forwards go to the servers the
+command asked for, through the upstream proxy named in `HTTPS_PROXY`,
+`HTTP_PROXY` or `ALL_PROXY` (or `--upstream-proxy`) when there is one, as
+they would have without blabbermouth. A password in that proxy URL is sent
+only to that proxy, and is never printed or saved.
 
 **What is kept is deliberately little.** A run is saved under
 `~/.blabbermouth/runs` (the last 20, files mode 0600) as a summary and one
