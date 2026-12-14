@@ -166,6 +166,13 @@ blabbermouth proxy                   # only the proxy, for programs you start yo
 
 ![The dashboard: the answer as a headline beside a computer with a face that is blurting it out, then how much of what got out, which servers got it and what to do next](docs/dashboard.png)
 
+Under the answer, the overview draws **where it went**: your computer in the
+middle, every server around it, each line as thick as what was sent and
+coloured by the worst thing in it, with a wall across the ones that were
+stopped. Choose a server to open it. Below that, **when it went**: one dot
+per message, one row per server. Both are drawn by the page itself, with
+nothing loaded from the internet.
+
 ## Behind a proxy
 
 On a network where the only way out is an HTTP proxy (most corporate
