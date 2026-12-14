@@ -134,6 +134,28 @@ test('runs are saved, and `last` shows the previous one again', async () => {
   const last = await blab(['last'], { BLABBERMOUTH_HOME: home });
   assert.match(last.stdout, /TIGHT-LIPPED {2}nothing personal in 1 request/);
   assert.match((await blab(['last'], { BLABBERMOUTH_HOME: path.join(tmp, 'empty-home') })).stderr, /no saved run yet/);
+
+  // Options after the subcommand, as the help shows them, belong to blabbermouth.
+  const html = path.join(tmp, 'last-after.html');
+  const after = await blab(['last', '--html', html], { BLABBERMOUTH_HOME: home });
+  assert.equal(after.code, 0);
+  assert.match(after.stdout, /TIGHT-LIPPED/);
+  assert.ok(fs.readFileSync(html, 'utf8').includes('<html'), 'the report was written');
+  assert.equal(fs.readdirSync(path.join(home, 'runs')).length, 1, 'nothing ran, so nothing new was saved');
+  assert.match((await blab(['last', '--bogus'], { BLABBERMOUTH_HOME: home })).stderr, /unknown option --bogus/);
+  assert.match((await blab(['runs', '--no-color'], { BLABBERMOUTH_HOME: home })).stdout, /^\s+1 {2}/);
+});
+
+test('a subcommand reads its own options; anything else is still the command', () => {
+  assert.deepEqual(parseArgs(['last', '--json', 'out.json']).rest, ['last']);
+  assert.equal(parseArgs(['last', '--json', 'out.json']).options.json, 'out.json');
+  assert.deepEqual(parseArgs(['delete', '2', '--yes']).rest, ['delete', '2']);
+  assert.equal(parseArgs(['delete', '2', '--yes']).options.yes, true);
+  assert.deepEqual(parseArgs(['proxy', '--port', '8080']).rest, ['proxy']);
+  assert.equal(parseArgs(['proxy', '--port', '8080']).options.port, '8080');
+  assert.deepEqual(parseArgs(['curl', '--json', 'x']).rest, ['curl', '--json', 'x']);
+  assert.deepEqual(parseArgs(['--', 'last', '--json', 'x']).rest, ['last', '--json', 'x']);
+  assert.equal(parseArgs(['--', 'last']).explicit, true);
 });
 
 test('`tripwires` lists what is watched without revealing it', async () => {
