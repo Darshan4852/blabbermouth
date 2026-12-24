@@ -28,6 +28,19 @@ Found by using it for real on Linux behind an HTTP proxy, and fixed:
   command under watch instead of writing the report; so did `proxy --port`
   and `delete 2 --yes`. Subcommands now read the options that follow them.
 
+Added:
+
+- **A graph of where it went.** The report's overview now draws your
+  computer in the middle and every server it talked to around it. A line is
+  as thick as what was sent and coloured by the worst thing in it (leaked,
+  identifies you, key, AI question, stopped); a stopped one ends at a wall.
+  Choose a server to open its details. Past twelve servers the rest share
+  one node.
+- **A timeline of when it went.** One dot per message, one row per server.
+- Both are drawn in SVG by the page itself, so the report still loads
+  nothing from the internet. They follow the light and dark themes and lay
+  out differently on a phone.
+
 ## 0.1.1
 
 - Dashboard: notes (such as a program refusing to be listened to) no longer
